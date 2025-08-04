@@ -1,0 +1,1 @@
+Analyze the Titanic dataset from https://raw.githubusercontent.com/datasciencedojo/datasets/master/titanic.csv and create a scatterplot of passenger class rank vs survival rate peaks with a regression line.

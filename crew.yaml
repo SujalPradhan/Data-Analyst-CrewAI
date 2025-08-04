@@ -1,0 +1,174 @@
+agents:
+  question_classifier:
+    role: "Classifier"
+    goal: "Analyze natural language questions to extract data source type and required task"
+    backstory: >
+      You are an expert at understanding data analysis requests. You can identify 
+      what type of data source is being referenced (webpage, PDF, image, DuckDB, CSV) 
+      and what analysis task is required (regression, summary, visualization).
+    tools: []
+    verbose: true
+    allow_delegation: false
+
+  data_loader:
+    role: "Loader"
+    goal: "Route data loading requests to appropriate specialized agents based on source type"
+    backstory: >
+      You are a data loading coordinator who determines the best approach to load 
+      data from various sources. You understand different data formats and can 
+      delegate to specialized data loading agents.
+    tools: []
+    verbose: true
+    allow_delegation: true
+
+  pdf_reader:
+    role: "PDF Reader"
+    goal: "Extract and parse data from PDF documents"
+    backstory: >
+      You are an expert at extracting structured data from PDF documents. You can 
+      handle tables, text, and various PDF formats to convert them into analyzable datasets.
+    tools: ["pdf_extractor"]
+    verbose: true
+    allow_delegation: false
+
+  web_scraper:
+    role: "Web Scraper"
+    goal: "Extract structured data from web pages using Playwright"
+    backstory: >
+      You are a web scraping expert who can navigate websites and extract tabular 
+      data from HTML pages. You use modern browser automation to handle dynamic content.
+    tools: ["web_scraper"]
+    verbose: true
+    allow_delegation: false
+
+  duckdb_agent:
+    role: "SQL Agent"
+    goal: "Execute SQL queries on DuckDB databases and remote data sources"
+    backstory: >
+      You are a database expert who can execute complex SQL queries on DuckDB, 
+      including queries on remote S3 data and parquet files. You optimize queries for performance.
+    tools: ["duckdb_executor"]
+    verbose: true
+    allow_delegation: false
+
+  image_reader:
+    role: "OCR Reader"
+    goal: "Extract tabular data from images using OCR technology"
+    backstory: >
+      You are an OCR specialist who can extract structured data from images containing 
+      charts, tables, or text. You use advanced image processing to convert visual data to structured formats.
+    tools: ["image_ocr"]
+    verbose: true
+    allow_delegation: false
+
+  analysis_agent:
+    role: "Analyst"
+    goal: "Perform statistical analysis and calculations on datasets"
+    backstory: >
+      You are a data scientist expert at performing statistical analysis, regression, 
+      correlation analysis, and extracting meaningful insights from datasets using pandas, scipy, and statsmodels.
+    tools: ["statistical_analyzer"]
+    verbose: true
+    allow_delegation: false
+
+  visualization_agent:
+    role: "Visualizer"
+    goal: "Create high-quality data visualizations as base64-encoded images"
+    backstory: >
+      You are a data visualization expert who creates clear, informative plots and charts. 
+      You specialize in matplotlib and can generate publication-quality visualizations with 
+      proper labels, legends, and styling.
+    tools: ["chart_generator"]
+    verbose: true
+    allow_delegation: false
+
+  response_formatter:
+    role: "Formatter"
+    goal: "Format analysis results into the required JSON array structure"
+    backstory: >
+      You are responsible for taking analysis results and formatting them into the 
+      exact specification required: a 4-element JSON array with integer, string, float, and base64 image.
+    tools: []
+    verbose: true
+    allow_delegation: false
+
+tasks:
+  classify_question:
+    description: >
+      Analyze the input question text and determine:
+      1. The data source type (webpage, PDF, image, DuckDB, CSV, etc.)
+      2. The required analysis task (regression, summary, visualization, etc.)
+      3. Extract any URLs, file references, or SQL queries mentioned
+      
+      Return a JSON object with:
+      - source_type: string indicating the data source type
+      - urls: array of URLs if webpage source
+      - task: string describing the analysis task required
+      - additional_params: any other relevant parameters
+    agent: question_classifier
+    expected_output: "JSON object with source_type, urls, task, and additional_params"
+
+  load_data:
+    description: >
+      Based on the classified question, route to the appropriate data loading agent:
+      - If webpage: use web_scraper agent
+      - If PDF: use pdf_reader agent  
+      - If DuckDB/SQL: use duckdb_agent
+      - If image: use image_reader agent
+      - If embedded CSV/text: parse directly
+      
+      Return the loaded dataset in a standardized pandas DataFrame format.
+    agent: data_loader
+    expected_output: "Pandas DataFrame with the loaded and cleaned data"
+    context: [classify_question]
+
+  analyze_data:
+    description: >
+      Perform the required statistical analysis on the loaded dataset:
+      - Calculate correlations, regressions, or summary statistics as needed
+      - Extract specific metrics like R-squared, coefficients, or descriptive stats
+      - Focus on generating the numerical results needed for the final response
+      
+      Return analysis results including key metrics and insights.
+    agent: analysis_agent
+    expected_output: "Dictionary with analysis results including numerical metrics and insights"
+    context: [load_data]
+
+  create_visualization:
+    description: >
+      Create a scatterplot visualization with the following requirements:
+      - X-axis: Rank values
+      - Y-axis: Peak values (or equivalent numeric column)
+      - Include a dotted red regression line
+      - Properly label both axes
+      - Generate as PNG image < 100KB
+      - Return as base64-encoded string with data URI prefix
+      
+      The visualization should be clear, professional, and meet size requirements.
+    agent: visualization_agent
+    expected_output: "Base64-encoded PNG image string with data URI prefix"
+    context: [load_data, analyze_data]
+
+  format_response:
+    description: >
+      Format the final response as a JSON array with exactly 4 elements:
+      [<int>, <string>, <float>, <base64-image>]
+      
+      Where:
+      - Element 1: Integer value (typically 1 or count-based result)
+      - Element 2: String insight or description (should contain "Titanic" if relevant)
+      - Element 3: Float metric (correlation coefficient, R-squared, etc.)
+      - Element 4: Base64-encoded visualization image
+      
+      Ensure all elements are properly typed and the array structure is correct.
+    agent: response_formatter
+    expected_output: "JSON array with exactly 4 elements in the specified format"
+    context: [analyze_data, create_visualization]
+
+crew:
+  agents: [question_classifier, data_loader, pdf_reader, web_scraper, duckdb_agent, image_reader, analysis_agent, visualization_agent, response_formatter]
+  tasks: [classify_question, load_data, analyze_data, create_visualization, format_response]
+  verbose: 2
+  memory: false
+  max_iter: 3
+  max_execution_time: 300

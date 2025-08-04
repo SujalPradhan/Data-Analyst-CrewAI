@@ -1,0 +1,1 @@
+Extract data from the Wikipedia page https://en.wikipedia.org/wiki/List_of_countries_by_population and create a visualization showing the relationship between country rank and population peaks.

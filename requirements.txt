@@ -1,0 +1,54 @@
+# FastAPI and Web Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# CrewAI (without tools extra to avoid langchain dependencies)
+crewai==0.41.1
+
+# Pydantic for data validation (needed for CrewAI tools)
+pydantic>=2.7.0,<3.0.0
+
+# Google AI (Direct API, no LangChain wrapper)
+google-generativeai==0.8.3
+
+# Data Processing
+pandas==2.1.4
+numpy==1.24.4
+scipy==1.11.4
+statsmodels==0.14.0
+
+# Database
+duckdb==0.9.2
+
+# Visualization
+matplotlib==3.8.2
+seaborn==0.13.0
+
+# Web Scraping (Optional)
+playwright==1.40.0
+beautifulsoup4==4.12.3
+requests==2.31.0
+
+# PDF Processing (Optional)
+PyMuPDF==1.23.8
+pdfplumber==0.10.3
+
+# Image Processing and OCR (Optional)
+Pillow==10.1.0
+pytesseract==0.3.10
+
+# Configuration and Utilities
+python-dotenv==1.0.0
+pyyaml==6.0.1
+
+# Async Support
+aiofiles==23.2.1
+
+# Logging and Monitoring
+structlog==23.2.0
+
+# Testing (Optional)
+pytest==8.2.2
+pytest-asyncio==0.21.1
+httpx==0.25.2
